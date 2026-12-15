@@ -53,6 +53,7 @@ def main():
     random.seed(42)
     np.random.seed(42)
     torch.manual_seed(42)
+    q = 900000
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(42)
 
@@ -125,6 +126,16 @@ def main():
         "scheduler": args.scheduler,
         "loss": "CrossEntropyLoss",
         "device": str(device),
+        "gpu_name": (
+            torch.cuda.get_device_name(device) if device.type == "cuda" else None
+        ),
+        "gpu_memory_gib": (
+            round(
+                torch.cuda.get_device_properties(device).total_memory / 1024**5,
+                2,
+            )
+            if device.type == "cuda" else None
+        ),
         "seed": 42,
         "num_classes": len(train_loader.dataset.classes),
         "pretrained": args.mode.startswith("pretrained_"),

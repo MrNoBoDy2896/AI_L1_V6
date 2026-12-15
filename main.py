@@ -14,4 +14,5 @@ for p, e in bad[:10]:
     print(p, e)
 """
 осталось только обучить.
-& .\.venv\Scripts\python.exe train.py --mode pretrained_adam 1231
+& .\.venv\Scripts\python.exe train.py --mode pretrained_adam 123123213  
+"""
