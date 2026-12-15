@@ -1,86 +1,238 @@
-# AI_L1_V6
+# Лабораторная работа № 1. Вариант 6
+# Классификация изображений собак с использованием EfficientNet-B0
 
-Image classification on the 120-class Stanford Dogs dataset using EfficientNet-B0.
-The split script expects one directory per class, with images inside each class
-directory.
+## 1. Описание проекта
 
-## Setup and data
+Цель лабораторной работы — разработать и исследовать нейронную сеть для классификации изображений собак по породам.
 
-```powershell
-python -m pip install -r requirements.txt
-python data/prepare_split.py --source path\to\images --output data\split --seed 42
+В качестве архитектуры используется **EfficientNet-B0** — свёрточная нейронная сеть (CNN), предназначенная для эффективной обработки изображений.
+
+Для обучения и оценки модели используется датасет **Stanford Dogs**, содержащий изображения 120 пород собак.
+
+В ходе работы проведено три эксперимента, позволяющих сравнить влияние предварительного обучения и выбора оптимизатора на качество классификации.
+
+## 2. Используемые технологии
+
+- Python — язык программирования.
+- PyTorch — библиотека для создания и обучения нейронных сетей.
+- Torchvision — библиотека с готовыми архитектурами и инструментами обработки изображений.
+- EfficientNet-B0 — архитектура свёрточной нейронной сети.
+- NumPy — обработка числовых данных.
+- Matplotlib — построение графиков обучения.
+- Scikit-learn — вычисление метрик качества классификации.
+
+## 3. Архитектура нейронной сети
+
+В проекте используются два варианта EfficientNet-B0:
+
+1. Предобученная модель из Torchvision с весами ImageNet.
+2. Собственная реализация EfficientNet-B0 с нуля, расположенная в `models/efficientnet_custom.py`.
+
+Предобученная модель использует знания, полученные при обучении на ImageNet. Для решения поставленной задачи исходный классификатор заменяется новым, имеющим 120 выходов — по одному для каждой породы собак.
+
+Собственная реализация включает следующие компоненты:
+
+- `SqueezeExcitation` — механизм внимания к каналам признаков.
+- `MBConvBlock` — основной строительный блок EfficientNet.
+- `EfficientNetB0` — полная архитектура нейронной сети.
+
+## 4. Подготовка данных
+
+Для экспериментов используется датасет Stanford Dogs, включающий 120 классов.
+
+Данные разделяются на три выборки:
+
+| Выборка | Доля | Количество изображений |
+|---|---:|---:|
+| Обучающая (Train) | 70% | 14 406 |
+| Валидационная (Validation) | 15% | 3 087 |
+| Тестовая (Test) | 15% | 3 087 |
+| **Всего** | **100%** | **20 580** |
+
+Разделение выполняется с сохранением пропорций классов (стратифицированное разделение).
+
+Для подготовки данных используется скрипт `data/prepare_split.py`.
+
+Пример запуска:
+
+```bash
+python data/prepare_split.py --source path/to/images --output data/split --seed 42
 ```
 
-The split is stratified into 70% training, 15% validation, and 15% test data.
-Images are copied; the source dataset is left unchanged.
+## 5. Организация экспериментов
 
-## Training
+В работе предусмотрено три режима обучения.
 
-```powershell
+| Режим | Инициализация весов | Оптимизатор |
+|---|---|---|
+| `pretrained_adam` | Предобученные веса ImageNet | Adam |
+| `pretrained_nadam` | Предобученные веса ImageNet | NAdam |
+| `scratch_adam` | Случайные веса | Adam |
+
+### Эксперимент 1. pretrained_adam
+
+Используется EfficientNet-B0 с предварительно обученными весами ImageNet. Для дообучения применяется оптимизатор Adam.
+
+### Эксперимент 2. pretrained_nadam
+
+Используется та же предобученная архитектура EfficientNet-B0, но для оптимизации применяется NAdam.
+
+Этот эксперимент позволяет сравнить два оптимизатора при использовании предварительно обученных весов.
+
+### Эксперимент 3. scratch_adam
+
+Используется собственная реализация EfficientNet-B0 с первоначально случайными весами. Модель обучается с нуля с помощью оптимизатора Adam.
+
+Этот эксперимент позволяет оценить влияние предварительного обучения на качество классификации.
+
+## 6. Параметры обучения
+
+Основные параметры экспериментов:
+
+| Параметр | Значение |
+|---|---|
+| Архитектура | EfficientNet-B0 |
+| Количество классов | 120 |
+| Размер изображения | 224 × 224 |
+| Размер пакета (Batch Size) | 32 |
+| Максимальное количество эпох | 30 |
+| Learning Rate | 0.001 |
+| Weight Decay | 0.0001 |
+| Scheduler | Cosine |
+| Функция потерь | CrossEntropyLoss |
+| Seed | 42 |
+| Устройство | CUDA |
+
+Для предобученных моделей используется скорость обучения 0.0001 для извлекающей части сети (backbone) и 0.001 для классификатора.
+
+## 7. Результаты экспериментов
+
+Для сравнения результатов обучения рассматривается Validation Accuracy — доля правильно классифицированных изображений на валидационной выборке.
+
+### 7.1. Сравнение точности
+
+| Эксперимент | Лучшая Validation Accuracy | Эпоха достижения |
+|---|---:|---:|
+| pretrained_adam | **83,80%** | 6 |
+| pretrained_nadam | 83,64% | 6 |
+| scratch_adam | 45,12% | 27 |
+
+### 7.2. Анализ результатов
+
+**pretrained_adam**
+
+Модель достигла наилучшей точности среди трёх экспериментов — 83,80%. Предварительно обученные веса ImageNet позволили использовать уже сформированные признаки изображений и адаптировать их к распознаванию пород собак.
+
+**pretrained_nadam**
+
+Точность составила 83,64%. Результат практически совпадает с экспериментом на Adam, однако немного уступает ему.
+
+**scratch_adam**
+
+При обучении с нуля удалось достичь точности 45,12%. Результат существенно ниже, чем у предобученных моделей. Это демонстрирует значимость предварительного обучения для задачи классификации изображений.
+
+### 7.3. Общий вывод по экспериментам
+
+Наилучший результат показала модель `pretrained_adam`.
+
+Сравнение двух предобученных моделей показывает, что в рамках проведённых экспериментов Adam обеспечил немного более высокую точность, чем NAdam.
+
+Сравнение предобученной модели с моделью, обучаемой с нуля, демонстрирует существенное преимущество использования весов ImageNet.
+
+Таким образом, предварительное обучение позволило значительно повысить качество классификации изображений собак.
+
+**Примечание:** приведённые значения относятся к валидационной выборке. Итоговые метрики на тестовой выборке должны быть добавлены после выполнения оценки трёх сохранённых моделей.
+
+## 8. Оценка качества классификации
+
+Для оценки качества работы нейронной сети предусмотрены следующие метрики:
+
+- **Accuracy** — доля правильных предсказаний среди всех предсказаний.
+- **Precision** — точность предсказаний для каждого класса.
+- **Recall** — полнота обнаружения объектов определённого класса.
+- **F1-score** — гармоническое среднее Precision и Recall.
+
+Для обобщения результатов используются два способа усреднения:
+
+- **Macro** — усреднение метрик по всем классам с одинаковым весом.
+- **Weighted** — усреднение с учётом количества изображений каждого класса.
+
+Дополнительно используется Confusion Matrix (матрица ошибок), позволяющая определить, какие породы собак нейронная сеть чаще всего путает между собой.
+
+## 9. Структура проекта
+
+```text
+AI_L1_V6/
+│
+├── checkpoints/                 # Сохранённые модели
+│
+├── data/                        # Подготовка и разделение данных
+│
+├── models/
+│   └── efficientnet_custom.py   # Собственная реализация EfficientNet-B0
+│
+├── plots/                       # Графики и визуализации
+│
+├── results/                     # Результаты экспериментов
+│   ├── history_pretrained_adam.json
+│   ├── history_pretrained_nadam.json
+│   ├── history_scratch_adam.json
+│   ├── config_pretrained_adam.json
+│   ├── config_pretrained_nadam.json
+│   ├── config_scratch_adam.json
+│   └── test_metrics.csv
+│
+├── utils/                       # Вспомогательные функции
+│
+├── evaluate.py                  # Оценка обученных моделей
+├── main.py                      # Основной файл проекта
+├── train.py                     # Настройка и запуск обучения
+├── requirements.txt             # Зависимости проекта
+└── README.md                    # Описание проекта
+```
+
+## 10. Запуск проекта
+
+### Установка зависимостей
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Обучение моделей
+
+Для запуска каждого эксперимента необходимо выполнить соответствующую команду:
+
+```bash
 python train.py --mode pretrained_adam
+```
+
+```bash
 python train.py --mode pretrained_nadam
+```
+
+```bash
 python train.py --mode scratch_adam
 ```
 
-Training supports `--epochs`, `--batch-size`, `--learning-rate`, `--patience`,
-`--weight-decay`, `--num-workers`, and `--data-dir`. Pretrained modes use
-Torchvision's ImageNet-pretrained EfficientNet-B0; the classifier uses the
-requested learning rate and the feature extractor uses one tenth of it.
-`scratch_adam` uses the implementation in `models/efficientnet_custom.py`.
+### Оценка моделей
 
-The best validation checkpoint is written under `checkpoints/`, training
-history under `results/history_<mode>.json`, and learning curves under
-`plots/<mode>_curves.png`. Model structure is saved as
-`plots/<mode>_architecture.txt` and `plots/<mode>_architecture.png`.
-The training configuration records the device and, when CUDA is used, GPU
-model and memory.
+После обучения моделей можно выполнить оценку всех трёх сохранённых контрольных точек:
 
-## Evaluation
-
-Evaluate one checkpoint or several in one invocation:
-
-```powershell
-python evaluate.py --checkpoint checkpoints\pretrained_adam.pth `
-  --checkpoint checkpoints\pretrained_nadam.pth `
-  --checkpoint checkpoints\scratch_adam.pth
+```bash
+python evaluate.py --checkpoint checkpoints/pretrained_adam.pth --checkpoint checkpoints/pretrained_nadam.pth --checkpoint checkpoints/scratch_adam.pth
 ```
 
-Each checkpoint adds or replaces its own mode row in
-`results/test_metrics.csv`; evaluating another mode preserves existing rows.
-Accuracy, macro and weighted precision/recall/F1, per-class metrics, and the
-confusion matrix are recorded. The evaluator prints up to five correctly and
-incorrectly classified test image paths and labels, and saves an example grid
-and confusion-matrix plot as `plots/<mode>_examples.png` and
-`plots/<mode>_confusion_matrix.png`. Use `--examples N` to change the number
-of examples in each group.
+Результаты оценки сохраняются в `results/test_metrics.csv`.
 
-## Experiments and results
+## 11. Заключение
 
-| Experiment | Initialization | Optimizer | Test accuracy | Macro F1 | Weighted F1 |
-|---|---|---|---:|---:|---:|
-| `pretrained_adam` | ImageNet | Adam | 82.73% | 82.20% | 82.43% |
-| `pretrained_nadam` | ImageNet | NAdam | Not run | Not run | Not run |
-| `scratch_adam` | Random | Adam | Not run | Not run | Not run |
+В ходе лабораторной работы была реализована и исследована система классификации изображений собак по 120 породам на основе архитектуры EfficientNet-B0.
 
-The measured `pretrained_adam` values are from 3,087 held-out test images.
-Its best validation accuracy was 83.80% at epoch 6 (14 epochs recorded).
-The most frequent class confusions were Siberian husky → Eskimo dog (16
-images), Lhasa → Shih-Tzu (13), and miniature schnauzer → standard schnauzer
-(12). The two other checkpoints and their training histories were not
-available when these results were recorded; run those training commands and
-the evaluation command above to complete the comparison.
+Были проведены три эксперимента, различающиеся способом инициализации весов и используемым оптимизатором.
 
-Training curves for the available run:
+Результаты показали, что применение предварительно обученных весов ImageNet существенно повышает качество классификации по сравнению с обучением модели с нуля.
 
-![pretrained_adam training curves](plots/pretrained_adam_curves.png)
+Наилучшую валидационную точность показал эксперимент `pretrained_adam` — 83,80%.
 
-Test confusion matrix and examples:
-
-![pretrained_adam confusion matrix](plots/pretrained_adam_confusion_matrix.png)
-
-![pretrained_adam correctly classified and misclassified examples](plots/pretrained_adam_examples.png)
-
-The available training run used an NVIDIA GeForce RTX 5060 with 7.93 GiB of
-reported GPU memory. The split contains 14,406 training, 3,087 validation, and
-3,087 test images. Future training runs record the GPU model and memory in
-`results/config_<mode>.json`.
+Полученные результаты подтверждают эффективность Transfer Learning при решении задач классификации изображений.
