@@ -54,6 +54,7 @@ class MBConvBlock(nn.Module):
 class EfficientNetB0(nn.Module):
     """EfficientNet-B0 feature extractor with a configurable classifier."""
 
+    
     def __init__(self, num_classes: int):
         super().__init__()
         self.stem = nn.Sequential(
@@ -90,6 +91,7 @@ class EfficientNetB0(nn.Module):
         self.dropout = nn.Dropout(0.2)
         self.classifier = nn.Linear(1280, num_classes)
 
+    
     def forward(self, x):
         x = self.head(self.blocks(self.stem(x)))
         x = self.pool(x).flatten(1)
