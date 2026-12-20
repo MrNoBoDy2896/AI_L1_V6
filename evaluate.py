@@ -12,8 +12,6 @@ import numpy as np
 import torch
 from PIL import Image
 from torch import nn
-from torchvision.models import efficientnet_b0
-
 from data.dataset import make_loader
 from models.efficientnet_custom import EfficientNetB0
 from utils.metrics import classification_metrics
@@ -31,12 +29,7 @@ def load_model(checkpoint_path, device):
     checkpoint = torch.load(checkpoint_path, map_location=device)
     class_names = checkpoint["class_names"]
     mode = checkpoint["mode"]
-    if mode.startswith("pretrained_"):
-        model = efficientnet_b0(weights=None)
-        model.classifier[1] = nn.Linear(
-            model.classifier[1].in_features, len(class_names)
-        )
-    elif mode == "scratch_adam":
+    if mode.startswith("pretrained_") or mode == "scratch_adam":
         model = EfficientNetB0(len(class_names))
     else:
         raise ValueError(f"Unsupported checkpoint mode: {mode}")

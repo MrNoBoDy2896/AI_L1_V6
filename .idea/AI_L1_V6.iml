@@ -4,9 +4,7 @@
     <content url="file://$MODULE_DIR$">
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/data/raw" />
-      <excludeFolder url="file://$MODULE_DIR$/data/split/test" />
-      <excludeFolder url="file://$MODULE_DIR$/data/split/train" />
-      <excludeFolder url="file://$MODULE_DIR$/data/split/val" />
+      <excludeFolder url="file://$MODULE_DIR$/data/split" />
     </content>
     <orderEntry type="jdk" jdkName="~\PycharmProjects\AI_L1_V6\.venv" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />

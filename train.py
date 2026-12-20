@@ -3,6 +3,7 @@
 import argparse
 import json
 import random
+from itertools import chain
 from pathlib import Path
 
 import torch
@@ -21,12 +22,36 @@ MODES = ("pretrained_adam", "pretrained_nadam", "scratch_adam")
 
 
 def build_model(mode, num_classes):
+    model = EfficientNetB0(num_classes)
     if mode.startswith("pretrained_"):
-        weights = EfficientNet_B0_Weights.DEFAULT
-        model = efficientnet_b0(weights=weights)
-        model.classifier[1] = nn.Linear(model.classifier[1].in_features, num_classes)
-        return model
-    return EfficientNetB0(num_classes)
+        pretrained = efficientnet_b0(weights=EfficientNet_B0_Weights.DEFAULT)
+        pretrained_state = pretrained.state_dict()
+        model_state = model.state_dict()
+        pretrained_items = [
+            (key, value) for key, value in pretrained_state.items()
+            if not key.startswith("classifier.")
+        ]
+        model_items = [
+            (key, value) for key, value in model_state.items()
+            if not key.startswith("classifier.")
+        ]
+        if len(pretrained_items) != len(model_items):
+            raise RuntimeError(
+                "EfficientNet-B0 pretrained weights do not match the custom model."
+            )
+        compatible = {}
+        for (source_key, source_value), (target_key, target_value) in zip(
+            pretrained_items, model_items
+        ):
+            if source_value.shape == target_value.shape:
+                compatible[target_key] = source_value
+            else:
+                raise RuntimeError(
+                    "EfficientNet-B0 pretrained weight shape mismatch: "
+                    f"{source_key} and {target_key}"
+                )
+        model.load_state_dict(compatible, strict=False)
+    return model
 
 
 def main():
@@ -53,7 +78,6 @@ def main():
     random.seed(42)
     np.random.seed(42)
     torch.manual_seed(42)
-    q = 900000
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(42)
 
@@ -78,7 +102,11 @@ def main():
     if args.mode.startswith("pretrained_"):
         optimizer = optimizer_class(
             [
-                {"params": model.features.parameters(),
+                {"params": chain(
+                    model.stem.parameters(),
+                    model.blocks.parameters(),
+                    model.head.parameters(),
+                ),
                  "lr": args.learning_rate * 0.1},
                 {"params": model.classifier.parameters(),
                  "lr": args.learning_rate},
@@ -131,7 +159,7 @@ def main():
         ),
         "gpu_memory_gib": (
             round(
-                torch.cuda.get_device_properties(device).total_memory / 1024**5,
+                torch.cuda.get_device_properties(device).total_memory / 1024**3,
                 2,
             )
             if device.type == "cuda" else None
