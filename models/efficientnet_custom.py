@@ -65,8 +65,6 @@ class MBConvBlock(nn.Module):
 
 
 class EfficientNetB0(nn.Module):
-    """EfficientNet-B0 feature extractor with a configurable classifier."""
-
     def __init__(self, num_classes: int):
         super().__init__()
         self.stem = nn.Sequential(
@@ -75,7 +73,6 @@ class EfficientNetB0(nn.Module):
             nn.SiLU(inplace=True),
         )
         settings = [
-            # expansion, channels, repeats, kernel, stride
             (1, 16, 1, 3, 1),
             (6, 24, 2, 3, 2),
             (6, 40, 2, 5, 2),
