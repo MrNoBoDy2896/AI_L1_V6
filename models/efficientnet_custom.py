@@ -109,6 +109,7 @@ class EfficientNetB0(nn.Module):
         self.dropout = nn.Dropout(0.2)
         self.classifier = nn.Linear(1280, num_classes)
 
+    
     def forward(self, x):
         x = self.head(self.blocks(self.stem(x)))
         x = self.pool(x).flatten(1)
